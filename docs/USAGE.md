@@ -17,7 +17,7 @@ Run from the checkout after installing the dependencies.
 
 ```bash
 source source_me.sh && python3 -m pip install -r pip_requirements.txt
-source source_me.sh && python3 -m zip_grade_filler \
+source source_me.sh && python3 fill_zip_grade.py \
     --roster LOCAL_ONLY/roster.csv \
     --template LOCAL_ONLY/ZipGrade100QuestionV2.pdf \
     --output output/answer_sheets.pdf
@@ -45,7 +45,9 @@ matching quiz settings before printing the packet.
 
 ## Use from Python
 
-Run from the checkout after installing the dependencies above.
+The root script `fill_zip_grade.py` imports the reusable code in `zip_grade_filler/`.
+The bundled font and license live under `assets/fonts/atkinson_next/`.
+Run Python from the checkout after installing the dependencies above.
 
 ```python
 import zip_grade_filler.forms

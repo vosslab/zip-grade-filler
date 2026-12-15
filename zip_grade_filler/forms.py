@@ -73,7 +73,9 @@ FORM_LAYOUTS = {
 }
 
 FONT_NAME = "AtkinsonHyperlegibleNext"
-FONT_PATH = pathlib.Path(__file__).with_name("fonts") / "atkinson_next.ttf"
+FONT_PATH = (
+	pathlib.Path(__file__).resolve().parent.parent / "assets" / "fonts" / "atkinson_next" / "regular.ttf"
+)
 COMMENT_FONT_SIZE = 9
 INK_COLORS = {"black": "#000000", "extra-dark-blue": "#001966"}
 

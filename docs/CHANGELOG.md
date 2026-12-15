@@ -10,6 +10,11 @@
 - Print an optional one-line comment above each form in 9-point Atkinson Hyperlegible Next.
 - Fill the class, quiz title, and date, and allow extra-dark blue ink for added text and ID bubbles.
 
+### Behavior or Interface Changes
+
+- Run the CLI from the repo-root executable `fill_zip_grade.py`, which imports the library.
+
 ### Fixes and Maintenance
 
 - Document the roster-to-PDF workflow with a runnable two-student example in [README.md](../README.md).
+- Keep the bundled Atkinson font and its license in the root `assets/fonts/` directory.

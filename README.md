@@ -29,7 +29,7 @@ Use Bash and Python 3.12 from the checkout. Create `LOCAL_ONLY/`, save the sampl
 
 ```bash
 source source_me.sh && python3 -m pip install -r pip_requirements.txt
-source source_me.sh && python3 -m zip_grade_filler \
+source source_me.sh && python3 fill_zip_grade.py \
     --roster LOCAL_ONLY/readme_example.csv \
     --template LOCAL_ONLY/ZipGrade100QuestionV2.pdf \
     --output output/readme_example.pdf \
