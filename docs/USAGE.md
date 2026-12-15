@@ -29,6 +29,10 @@ The tool writes one US Letter page per student in CSV order. It preserves leadin
 shorter IDs with zeros on the left to fill the grid. IDs must match the numeric IDs assigned in
 ZipGrade. Oversize, missing, and duplicate IDs stop packet generation.
 
+The last page of `output/answer_sheets.pdf` is a blank answer key. It uses the same template and exam
+details, prints `Answer Key` in the name field, and leaves the ID and answer bubbles blank for you to
+fill in by hand.
+
 Names and printed ID digits use Atkinson Hyperlegible Next. On V2 forms, add
 `--number-font atkinson` to use the same font for question numbers and the digit labels beside the
 ID grid. V3 uses the numbering from the supplied PDF. The embedded font is
@@ -82,8 +86,11 @@ import zip_grade_filler.forms
 import zip_grade_filler.roster
 
 students = zip_grade_filler.roster.read_roster("LOCAL_ONLY/roster.csv")
-page_count = zip_grade_filler.forms.write_packet(
+student_count = zip_grade_filler.forms.write_packet(
 	students, "LOCAL_ONLY/ZipGrade100QuestionV2.pdf", "output/answer_sheets.pdf",
 	comment="Skip 9 questions by leaving them blank",
+	include_answer_key=True,
 )
 ```
+
+Pass `include_answer_key=True` to append the blank key from Python.

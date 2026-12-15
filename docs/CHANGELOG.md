@@ -11,6 +11,8 @@
 - Fill the class, quiz title, and date, and allow extra-dark blue ink for added text and ID bubbles.
 - Fill the local 100-question V3 PDF using its built-in Atkinson numbering.
 - Read reusable exam settings from YAML with `--config`.
+- Append a one-page blank answer key to each CLI-generated student packet. The key matches the
+  packet's template and exam details and leaves the ID and answer bubbles blank.
 
 ### Behavior or Interface Changes
 

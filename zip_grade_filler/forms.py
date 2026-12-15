@@ -102,15 +102,34 @@ def _draw_field(
 
 
 #============================================
-def _draw_students(
+def _draw_exam_details(
+	canvas: reportlab.pdfgen.canvas.Canvas,
+	font: reportlab.pdfbase.ttfonts.TTFont,
+	fields: list[tuple[TextField, str]],
+	comment: str,
+	comment_x: float,
+	comment_y: float,
+) -> None:
+	"""Draw the details shared by student sheets and the answer key."""
+	for field, text in fields:
+		if text:
+			_draw_field(canvas, font, field, text)
+	if comment:
+		canvas.setFont(FONT_NAME, COMMENT_FONT_SIZE)
+		canvas.drawCentredString(comment_x, comment_y, comment)
+
+
+#============================================
+def _draw_overlays(
 	students: collections.abc.Iterable[zip_grade_filler.roster.Student],
 	layout: FormLayout,
 	pagesize: tuple[float, float],
 	comment: str,
 	fields: tuple[tuple[TextField, str], ...],
 	ink_color: str,
+	include_answer_key: bool,
 ) -> pypdf.PdfReader:
-	"""Build all overlays and validate roster data before writing the packet."""
+	"""Validate the roster and draw overlays, with the optional key last."""
 	font = reportlab.pdfbase.ttfonts.TTFont(FONT_NAME, str(FONT_PATH))
 	reportlab.pdfbase.pdfmetrics.registerFont(font)
 	comment = unicodedata.normalize("NFC", " ".join(comment.split()))
@@ -127,6 +146,7 @@ def _draw_students(
 	canvas = reportlab.pdfgen.canvas.Canvas(buffer, pagesize=pagesize, initialFontName=FONT_NAME)
 	seen_ids = set()
 	width = len(layout.bubble_x)
+	comment_x = pagesize[0] / 2
 	for number, student in enumerate(students, start=1):
 		if not student.name.strip() or any(ord(char) not in font.face.charToGlyph for char in student.name):
 			raise ValueError(f"Student #{number} has a blank name or characters the print font cannot render.")
@@ -139,12 +159,7 @@ def _draw_students(
 
 		canvas.setFillColor(ink_color)
 		_draw_field(canvas, font, layout.name, student.name)
-		for field, text in normalized_fields:
-			if text:
-				_draw_field(canvas, font, field, text)
-		if comment:
-			canvas.setFont(FONT_NAME, COMMENT_FONT_SIZE)
-			canvas.drawCentredString(pagesize[0] / 2, layout.comment_y, comment)
+		_draw_exam_details(canvas, font, normalized_fields, comment, comment_x, layout.comment_y)
 		canvas.setFont(FONT_NAME, 11)
 		for x, digit in zip(layout.bubble_x, encoded_id, strict=True):
 			canvas.drawCentredString(x, layout.digit_y, digit)
@@ -152,6 +167,11 @@ def _draw_students(
 		canvas.showPage()
 	if not seen_ids:
 		raise ValueError("The roster contains no students.")
+	if include_answer_key:
+		canvas.setFillColor(ink_color)
+		_draw_field(canvas, font, layout.name, "Answer Key")
+		_draw_exam_details(canvas, font, normalized_fields, comment, comment_x, layout.comment_y)
+		canvas.showPage()
 	canvas.save()
 	return pypdf.PdfReader(buffer)
 
@@ -196,8 +216,9 @@ def write_packet(
 	title: str = "",
 	date: str = "",
 	ink: str = "black",
+	include_answer_key: bool = False,
 ) -> int:
-	"""Write one personalized sheet per student and return the page count."""
+	"""Write one sheet per student, optionally append a blank key, and return the student count."""
 	template_path = pathlib.Path(template)
 	output_path = pathlib.Path(output)
 	if output_path.resolve() == template_path.resolve():
@@ -215,12 +236,12 @@ def write_packet(
 	blank_page = reader.pages[0]
 	page_size = (float(blank_page.mediabox.width), float(blank_page.mediabox.height))
 	fields = ((layout.class_name, class_name), (layout.title, title), (layout.date, date))
-	overlays = _draw_students(students, layout, page_size, comment, fields, INK_COLORS[ink])
+	overlays = _draw_overlays(students, layout, page_size, comment, fields, INK_COLORS[ink], include_answer_key)
 	if atkinson_numbers and layout.number_digit_width is not None:
 		blank_page = _restyle_numbering(blank_page, layout.number_digit_width)
 	writer = pypdf.PdfWriter()
 	for overlay in overlays.pages:
-		# Keep each page's merged content stream independent of the blank and of other students.
+		# Keep each page's merged content stream independent of the blank and other sheets.
 		page = writer.add_page(blank_page, excluded_keys=("/Contents",))
 		page.merge_page(blank_page)
 		page.merge_page(overlay)
@@ -233,4 +254,5 @@ def write_packet(
 		with draft.open("wb") as handle:
 			writer.write(handle)
 		draft.replace(output_path)
-	return len(writer.pages)
+	student_count = len(writer.pages) - int(include_answer_key)
+	return student_count

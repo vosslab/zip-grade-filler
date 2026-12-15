@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a printable packet of filled ZipGrade sheets."""
+"""Create a printable packet of filled ZipGrade sheets and a blank answer key."""
 
 # Standard Library
 import csv
@@ -26,7 +26,7 @@ def parse_args() -> argparse.Namespace:
 		"-t", "--template", dest="template", type=pathlib.Path, help="Blank V2 or supported V3 PDF",
 	)
 	parser.add_argument(
-		"-o", "--output", dest="output", type=pathlib.Path, help="Output PDF",
+		"-o", "--output", dest="output", type=pathlib.Path, help="Packet PDF with the blank key on the last page",
 	)
 	parser.add_argument(
 		"-n", "--number-font", dest="number_font", choices=("original", "atkinson"),
@@ -48,11 +48,12 @@ def parse_args() -> argparse.Namespace:
 
 #============================================
 def write_exam(exam: zip_grade_filler.config.ExamConfig) -> int:
-	"""Read the roster and generate a packet from resolved exam settings."""
+	"""Read the roster and generate the packet with a blank key at the end."""
 	students = zip_grade_filler.roster.read_roster(exam.roster)
 	count = zip_grade_filler.forms.write_packet(
 		students, exam.template, exam.output, atkinson_numbers=exam.number_font == "atkinson",
 		comment=exam.comment, class_name=exam.class_name, title=exam.title, date=exam.date, ink=exam.ink,
+		include_answer_key=True,
 	)
 	return count
 
@@ -67,7 +68,7 @@ def main() -> None:
 		count = write_exam(exam)
 	except (OSError, ValueError, csv.Error) as error:
 		raise SystemExit(f"Error: {error}") from error
-	print(f"Wrote {count} answer sheets to {exam.output}")
+	print(f"Wrote {count} student answer sheets and a blank answer key to {exam.output}")
 
 
 if __name__ == '__main__':

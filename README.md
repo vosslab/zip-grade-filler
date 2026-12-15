@@ -1,8 +1,8 @@
 # zip-grade-filler
 
 Instructors can turn a class roster into printable ZipGrade answer sheets with each student's
-name, ID, and ID bubbles already filled. The tool writes one US Letter page per student and keeps
-the roster on your computer.
+name, ID, and ID bubbles already filled. The packet contains one US Letter page per student and
+a blank answer key on the last page. The roster stays on your computer.
 
 ## From roster to answer sheet
 
