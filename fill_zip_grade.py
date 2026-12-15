@@ -7,6 +7,7 @@ import pathlib
 import argparse
 
 # Local repo modules
+import zip_grade_filler.config
 import zip_grade_filler.forms
 import zip_grade_filler.roster
 
@@ -14,51 +15,59 @@ import zip_grade_filler.roster
 #============================================
 def parse_args() -> argparse.Namespace:
 	"""Parse input, output, and print options."""
-	parser = argparse.ArgumentParser(description=__doc__)
+	parser = argparse.ArgumentParser(description=__doc__, argument_default=argparse.SUPPRESS)
 	parser.add_argument(
-		"-r", "--roster", dest="roster", type=pathlib.Path, required=True, help="Roster CSV",
+		"-f", "--config", dest="config", type=pathlib.Path, default=None, help="YAML file with exam settings",
 	)
 	parser.add_argument(
-		"-t", "--template", dest="template", type=pathlib.Path, required=True, help="Blank V2 PDF",
+		"-r", "--roster", dest="roster", type=pathlib.Path, help="Roster CSV",
 	)
 	parser.add_argument(
-		"-o", "--output", dest="output", type=pathlib.Path, required=True, help="Output PDF",
+		"-t", "--template", dest="template", type=pathlib.Path, help="Blank V2 or supported V3 PDF",
+	)
+	parser.add_argument(
+		"-o", "--output", dest="output", type=pathlib.Path, help="Output PDF",
 	)
 	parser.add_argument(
 		"-n", "--number-font", dest="number_font", choices=("original", "atkinson"),
-		default="original", help="Font for question numbers and ID grid row labels",
+		help="Font for question numbers and ID grid row labels on V2 forms",
 	)
 	parser.add_argument(
-		"-c", "--comment", dest="comment", default="", help="One line of text above each form",
+		"-c", "--comment", dest="comment", help="One line of text above each form",
 	)
-	parser.add_argument("-l", "--class", dest="class_name", default="", help="Class name")
-	parser.add_argument("-q", "--title", dest="title", default="", help="Title in the Quiz field")
-	parser.add_argument("-d", "--date", dest="date", default="", help="Exam date")
+	parser.add_argument("-l", "--class", dest="class_name", help="Class name")
+	parser.add_argument("-q", "--title", dest="title", help="Exam title")
+	parser.add_argument("-d", "--date", dest="date", help="Exam date")
 	parser.add_argument(
 		"-i", "--ink", dest="ink", choices=zip_grade_filler.forms.INK_COLORS,
-		default="black", help="Color of the added text and filled ID bubbles",
+		help="Color of the added text and filled ID bubbles",
 	)
 	args = parser.parse_args()
-	if args.output.resolve() == args.roster.resolve():
-		parser.error("Choose an output path distinct from the roster.")
 	return args
 
 
 #============================================
+def write_exam(exam: zip_grade_filler.config.ExamConfig) -> int:
+	"""Read the roster and generate a packet from resolved exam settings."""
+	students = zip_grade_filler.roster.read_roster(exam.roster)
+	count = zip_grade_filler.forms.write_packet(
+		students, exam.template, exam.output, atkinson_numbers=exam.number_font == "atkinson",
+		comment=exam.comment, class_name=exam.class_name, title=exam.title, date=exam.date, ink=exam.ink,
+	)
+	return count
+
+
+#============================================
 def main() -> None:
-	"""Read the roster and generate the requested packet."""
+	"""Resolve print settings and run the packet generator."""
 	args = parse_args()
-	atkinson_numbers = args.number_font == "atkinson"
+	overrides = {key: value for key, value in vars(args).items() if key != "config"}
 	try:
-		students = zip_grade_filler.roster.read_roster(args.roster)
-		count = zip_grade_filler.forms.write_packet(
-			students, args.template, args.output, atkinson_numbers=atkinson_numbers,
-			comment=args.comment, class_name=args.class_name, title=args.title, date=args.date,
-			ink=args.ink,
-		)
+		exam = zip_grade_filler.config.resolve_exam(args.config, overrides)
+		count = write_exam(exam)
 	except (OSError, ValueError, csv.Error) as error:
 		raise SystemExit(f"Error: {error}") from error
-	print(f"Wrote {count} answer sheets to {args.output}")
+	print(f"Wrote {count} answer sheets to {exam.output}")
 
 
 if __name__ == '__main__':

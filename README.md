@@ -19,7 +19,8 @@ Sam,Example,987654321
 - Use the official 50-question V2 PDF for IDs up to five digits or the 100-question V2 PDF for IDs
   up to nine digits. The 20-question form has no ID grid.
 - Add the same one-line instruction to every sheet in 9-point Atkinson Hyperlegible Next.
-- Use Atkinson for question numbers and ID grid labels with `--number-font atkinson`.
+- The local 100-question V3 PDF already uses Atkinson for the numbers. On V2 forms, use
+  `--number-font atkinson` to change the question numbers and ID grid labels.
 
 ## Quick start
 

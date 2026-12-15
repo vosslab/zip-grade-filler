@@ -1,4 +1,4 @@
-"""Overlay student names and ID marks on official ZipGrade V2 PDFs."""
+"""Overlay student names and ID marks on supported ZipGrade PDFs."""
 
 # Standard Library
 import io
@@ -42,7 +42,20 @@ class FormLayout:
 	bubble_x: tuple[float, ...]
 	bubble_y: tuple[float, ...]
 	fill_radius: float
-	number_digit_width: float
+	number_digit_width: float | None = None
+
+
+FORM_100_V2 = FormLayout(
+	name=TextField(150, 697, 141),
+	class_name=TextField(304, 697, 107),
+	title=TextField(423, 697, 107),
+	date=TextField(423, 755, 107),
+	comment_y=739, digit_y=660,
+	bubble_x=(154.96, 170.31, 185.65, 201.43, 216.34, 231.69, 247.03, 262.38, 277.72),
+	bubble_y=(645.03, 628.06, 611.09, 593.27, 576.30, 558.48, 541.09, 524.12, 506.30, 488.91),
+	fill_radius=5.6,
+	number_digit_width=6.5046,
+)
 
 
 # Match the blank PDFs byte for byte so another form cannot use the wrong coordinates.
@@ -59,16 +72,10 @@ FORM_LAYOUTS = {
 		fill_radius=5.8,
 		number_digit_width=7.2384,
 	),
-	"c1aac9cf92922096365f71b987b5ac9142c2939cad086e36609d2e34d54cb882": FormLayout(
-		name=TextField(150, 697, 141),
-		class_name=TextField(304, 697, 107),
-		title=TextField(423, 697, 107),
-		date=TextField(423, 755, 107),
-		comment_y=739, digit_y=660,
-		bubble_x=(154.96, 170.31, 185.65, 201.43, 216.34, 231.69, 247.03, 262.38, 277.72),
-		bubble_y=(645.03, 628.06, 611.09, 593.27, 576.30, 558.48, 541.09, 524.12, 506.30, 488.91),
-		fill_radius=5.6,
-		number_digit_width=6.5046,
+	"c1aac9cf92922096365f71b987b5ac9142c2939cad086e36609d2e34d54cb882": FORM_100_V2,
+	# V3 keeps the V2 field and bubble positions and already has Atkinson numbering.
+	"43c29b50f9f89c0a7af7eed4693c1103e2dc31878a97060692ad0a6e0b6c1c7a": dataclasses.replace(
+		FORM_100_V2, number_digit_width=None,
 	),
 }
 
@@ -198,7 +205,10 @@ def write_packet(
 	blank_pdf = template_path.read_bytes()
 	layout = FORM_LAYOUTS.get(hashlib.sha256(blank_pdf).hexdigest())
 	if layout is None:
-		raise ValueError("Use an original ZipGrade 50- or 100-question V2 template from zipgrade.com/forms/.")
+		raise ValueError(
+			"Use an original ZipGrade 50- or 100-question V2 PDF from zipgrade.com/forms/ "
+			"or the supported ZipGrade100QuestionV3.pdf export."
+		)
 	if ink not in INK_COLORS:
 		raise ValueError("Choose black or extra-dark-blue for the overlay ink.")
 	reader = pypdf.PdfReader(io.BytesIO(blank_pdf))
@@ -206,7 +216,7 @@ def write_packet(
 	page_size = (float(blank_page.mediabox.width), float(blank_page.mediabox.height))
 	fields = ((layout.class_name, class_name), (layout.title, title), (layout.date, date))
 	overlays = _draw_students(students, layout, page_size, comment, fields, INK_COLORS[ink])
-	if atkinson_numbers:
+	if atkinson_numbers and layout.number_digit_width is not None:
 		blank_page = _restyle_numbering(blank_page, layout.number_digit_width)
 	writer = pypdf.PdfWriter()
 	for overlay in overlays.pages:
